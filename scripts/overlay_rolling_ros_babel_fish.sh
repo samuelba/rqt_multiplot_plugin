@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rolling rclcpp removed topic statistics. Released ros_babel_fish 5.26.90 still
-# uses it, so the Ubuntu package is gone and the RPM headers do not compile.
+# Rolling rclcpp removed topic statistics. The rolling RPM headers of
+# ros_babel_fish still use it and do not compile. Ubuntu ships a fixed
+# package, so this is a no-op without dnf.
 # Build c6f4bb23 with that use removed and install it into /opt/ros/rolling.
 #
-# --check-expiry exits 1 when that distro package installs and its subscription
-# header no longer uses topic_statistics. CI fails on that so the overlay can
-# be removed.
+# --check-expiry exits 1 when the RPM installs and its subscription header no
+# longer uses topic_statistics. CI fails on that so the overlay can be removed.
 
 set -euo pipefail
 
@@ -19,25 +19,15 @@ check_expiry() {
   local pkg header
   header="/opt/ros/${ROS_DISTRO}/include/ros_babel_fish/detail/babel_fish_subscription.hpp"
 
-  if command -v dnf >/dev/null 2>&1; then
-    pkg="ros-${ROS_DISTRO}-ros-babel-fish-devel"
-    echo "Checking whether ${pkg} still needs the topic_statistics overlay."
-    if ! dnf install -y "${pkg}"; then
-      echo "${pkg} is not installable. The rolling overlay is still required."
-      exit 0
-    fi
-  elif command -v apt-get >/dev/null 2>&1; then
-    export DEBIAN_FRONTEND="${DEBIAN_FRONTEND:-noninteractive}"
-    pkg="ros-${ROS_DISTRO}-ros-babel-fish"
-    echo "Checking whether ${pkg} still needs the topic_statistics overlay."
-    apt-get update
-    if ! apt-get install -y --no-install-recommends "${pkg}"; then
-      echo "${pkg} is not installable. The rolling overlay is still required."
-      exit 0
-    fi
-  else
-    echo "No dnf or apt-get; cannot check the rolling ros_babel_fish package." >&2
+  if ! command -v dnf >/dev/null 2>&1; then
+    echo "No dnf; the overlay only applies to RPM systems." >&2
     exit 1
+  fi
+  pkg="ros-${ROS_DISTRO}-ros-babel-fish-devel"
+  echo "Checking whether ${pkg} still needs the topic_statistics overlay."
+  if ! dnf install -y "${pkg}"; then
+    echo "${pkg} is not installable. The rolling overlay is still required."
+    exit 0
   fi
 
   if [[ ! -f ${header} ]]; then
@@ -46,7 +36,7 @@ check_expiry() {
   fi
 
   if distro_header_is_fixed "${header}"; then
-    echo "::error title=ros_babel_fish workaround expired::${pkg} no longer uses topic_statistics. Drop the overlay for this OS. Delete scripts/overlay_rolling_ros_babel_fish.sh and patches/ros_babel_fish-rolling-topic-statistics.patch when every expiry job is red."
+    echo "::error title=ros_babel_fish workaround expired::${pkg} no longer uses topic_statistics. Delete scripts/overlay_rolling_ros_babel_fish.sh, its test, patches/ros_babel_fish-rolling-topic-statistics.patch and the CI overlay steps."
     exit 1
   fi
 
@@ -76,7 +66,7 @@ if [[ $# -gt 0 ]]; then
   exit 2
 fi
 
-if [[ ${ROS_DISTRO:-} != rolling ]]; then
+if [[ ${ROS_DISTRO:-} != rolling ]] || ! command -v dnf >/dev/null 2>&1; then
   exit 0
 fi
 
@@ -136,10 +126,8 @@ cmake -S "${clone}/ros_babel_fish" -B "${build_dir}" \
   -DBUILD_TESTING=OFF
 cmake --build "${build_dir}" --parallel "$(nproc)"
 
-if command -v dnf >/dev/null 2>&1; then
-  if ! dnf install -y "ros-${ROS_DISTRO}-ros-babel-fish-devel"; then
-    echo "ros-babel-fish rpm is not installable; the source build still provides it" >&2
-  fi
+if ! dnf install -y "ros-${ROS_DISTRO}-ros-babel-fish-devel"; then
+  echo "ros-babel-fish rpm is not installable; the source build still provides it" >&2
 fi
 
 cmake --install "${build_dir}"
