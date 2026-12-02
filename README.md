@@ -1,11 +1,15 @@
-# Rqt Multiplot Plugin
+<h1 align="center">Rqt Multiplot Plugin</h1>
 
-[![CI](https://github.com/samuelba/rqt_multiplot_plugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samuelba/rqt_multiplot_plugin/actions/workflows/ci.yml?query=branch%3Amain)
-[![codecov](https://codecov.io/gh/samuelba/rqt_multiplot_plugin/branch/main/graph/badge.svg)](https://codecov.io/gh/samuelba/rqt_multiplot_plugin)
+<p align="center">
+  <img src="images/multiplot-logo.svg" width="96" alt="Rqt Multiplot logo">
+</p>
+
+<p align="center">
+  <a href="https://github.com/samuelba/rqt_multiplot_plugin/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/samuelba/rqt_multiplot_plugin/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://codecov.io/gh/samuelba/rqt_multiplot_plugin"><img src="https://codecov.io/gh/samuelba/rqt_multiplot_plugin/branch/main/graph/badge.svg" alt="codecov"></a>
+</p>
 
 Plots numeric ROS 2 message fields in tiled 2D charts ([Qwt](https://qwt.sourceforge.io)). Nested splits and tabs give a layout that is not a strict grid. Subscribe to live topics or import a rosbag2, then inspect values with a linked cursor and a curve-values sidebar. Runs as its own window or as an rqt plugin.
-
-![Rqt Multiplot](images/multiplot-banner.svg)
 
 **Authors:** Ralf Kaestner, Samuel Bachmann
 
