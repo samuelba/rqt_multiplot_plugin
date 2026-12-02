@@ -45,18 +45,12 @@ jobs:
       - name: Install dependencies
         run: |
           rosdep update --rosdistro "${ROS_DISTRO}"
-          skip_keys=()
-          if [[ ${ROS_DISTRO} == rolling ]]; then
-            skip_keys+=(--skip-keys ros_babel_fish)
-          fi
           rosdep install --from-paths src --ignore-src -y --rosdistro "${ROS_DISTRO}" \
             --dependency-types buildtool \
             --dependency-types build \
             --dependency-types build_export \
             --dependency-types exec \
-            --dependency-types test \
-            "${skip_keys[@]}"
-          ./src/rqt_multiplot_plugin/scripts/overlay_rolling_ros_babel_fish.sh
+            --dependency-types test
 
       - name: Build
         run: |
@@ -111,18 +105,12 @@ jobs:
       - name: Install dependencies
         run: |
           rosdep update --rosdistro "${ROS_DISTRO}"
-          skip_keys=()
-          if [[ ${ROS_DISTRO} == rolling ]]; then
-            skip_keys+=(--skip-keys ros_babel_fish)
-          fi
           rosdep install --from-paths src --ignore-src -y --rosdistro "${ROS_DISTRO}" \
             --dependency-types buildtool \
             --dependency-types build \
             --dependency-types build_export \
             --dependency-types exec \
-            --dependency-types test \
-            "${skip_keys[@]}"
-          ./src/rqt_multiplot_plugin/scripts/overlay_rolling_ros_babel_fish.sh
+            --dependency-types test
 
       - name: Download colcon workspace
         uses: actions/download-artifact@v8
@@ -184,18 +172,12 @@ jobs:
       - name: Install dependencies
         run: |
           rosdep update --rosdistro "${ROS_DISTRO}"
-          skip_keys=()
-          if [[ ${ROS_DISTRO} == rolling ]]; then
-            skip_keys+=(--skip-keys ros_babel_fish)
-          fi
           rosdep install --from-paths src --ignore-src -y --rosdistro "${ROS_DISTRO}" \
             --dependency-types buildtool \
             --dependency-types build \
             --dependency-types build_export \
             --dependency-types exec \
-            --dependency-types test \
-            "${skip_keys[@]}"
-          ./src/rqt_multiplot_plugin/scripts/overlay_rolling_ros_babel_fish.sh
+            --dependency-types test
 
       - name: Coverage
         run: |
@@ -291,13 +273,7 @@ jobs:
 
           cd ../..
           rosdep update --rosdistro "${ROS_DISTRO}"
-          skip_keys=()
-          if [[ ${ROS_DISTRO} == rolling ]]; then
-            skip_keys+=(--skip-keys ros_babel_fish)
-          fi
-          rosdep install --from-paths src --ignore-src -r -y --rosdistro "${ROS_DISTRO}" \
-            "${skip_keys[@]}"
-          ./src/rqt_multiplot_plugin/scripts/overlay_rolling_ros_babel_fish.sh
+          rosdep install --from-paths src --ignore-src -r -y --rosdistro "${ROS_DISTRO}"
 
           cd src/rqt_multiplot_plugin
           bloom-generate rosdebian \
@@ -488,35 +464,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: ubuntu-rolling
-            image: ros:rolling
-            setup_rpm: false
-            enable_testing: "0"
           - name: fc44-rolling
             image: fedora:44
-            setup_rpm: true
-            enable_testing: "1"
     container:
       image: ${{ matrix.image }}
     env:
-      DEBIAN_FRONTEND: noninteractive
       ROS_DISTRO: rolling
-      ENABLE_ROS_TESTING: ${{ matrix.enable_testing }}
+      ENABLE_ROS_TESTING: "1"
     steps:
       - name: Install git
-        run: |
-          if command -v dnf >/dev/null 2>&1; then
-            dnf install -y git
-          else
-            apt-get update
-            apt-get install -y --no-install-recommends git
-          fi
+        run: dnf install -y git
 
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Set up ROS RPM repositories
-        if: matrix.setup_rpm
         run: ./scripts/setup_ros_rpm.sh
 
       - name: Fail when the distro package no longer needs the overlay

@@ -32,6 +32,14 @@ fi
 
 ROS_DISTRO=jazzy "${overlay}"
 
+if ! command -v dnf >/dev/null 2>&1; then
+  ROS_DISTRO=rolling "${overlay}"
+  if ROS_DISTRO=rolling "${overlay}" --check-expiry >/dev/null 2>&1; then
+    echo "check-expiry should fail without dnf" >&2
+    exit 1
+  fi
+fi
+
 if ROS_DISTRO=jazzy "${overlay}" --nope >/dev/null 2>&1; then
   echo "bad flag should fail" >&2
   exit 1
