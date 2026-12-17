@@ -252,6 +252,9 @@ jobs:
       - name: Test rolling ros_babel_fish expiry check
         run: ./src/rqt_multiplot_plugin/scripts/overlay_rolling_ros_babel_fish_test.sh
 
+      - name: Test CHANGELOG.rst update
+        run: python3 ./src/rqt_multiplot_plugin/test/test_update_changelog_rst.py
+
       - name: Build Debian package
         run: |
           source "/opt/ros/${ROS_DISTRO}/setup.bash"
