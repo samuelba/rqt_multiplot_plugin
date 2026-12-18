@@ -524,3 +524,18 @@ Run this in the matching RPM distrobox, from the package folder. Delete `rpm/` f
 | `fc44-rolling` | Rolling on Fedora 44, `ros2-testing` | dynamic spec |
 
 `bloom-generate rosdynrpm` in bloom 0.14.4 exits before it writes a spec. `scripts/generate_rosdynrpm.py` calls the same bloom library and sets the ROS package name and `/opt/ros/<distro>` prefix. `scripts/build_continuous_rpm.sh` generates the spec, rewrites `Version:` to the continuous version, and runs `rpmbuild --without tests`. Jazzy on AlmaLinux 9 uses the legacy `rosrpm` generator.
+
+### Releasing
+
+[release-please](https://github.com/googleapis/release-please) keeps a release pull request open. It bumps `package.xml` and adds the new entry to `CHANGELOG.rst`, both from the [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) since the last release. The entry lists types such as `feat:`, `fix:` and `perf:`. Other commits are left out.
+
+1. Wait until the Release workflow has finished on the latest commit of `main`, then merge the release pull request. This creates the tag, for example `0.2.0`, and the GitHub release.
+2. Release to the ROS build farm, once per distribution:
+
+```bash
+bloom-release --ros-distro jazzy rqt_multiplot
+bloom-release --ros-distro lyrical rqt_multiplot
+bloom-release --ros-distro rolling rqt_multiplot
+```
+
+Do not edit `CHANGELOG.rst` on the release pull request. The next push to `main` rewrites it.
