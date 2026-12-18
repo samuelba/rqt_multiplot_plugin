@@ -109,22 +109,26 @@ TEST_F(RuntimeTypeSupportProviderTest, decodesTypeFetchedFromPublisher) {
   const auto* generated = rosidl_typesupport_introspection_cpp::get_message_type_support_handle<sensor_msgs::msg::JointState>();
   EXPECT_NE(generated->data, typeSupport->introspection_type_support_handle.data);
 
-  std::mutex mutex;
-  std::vector<double> positions;
-  std::string frameId;
-  std::atomic<bool> received{false};
+  struct Received {
+    std::mutex mutex;
+    std::vector<double> positions;
+    std::string frameId;
+    std::atomic<bool> done{false};
+  };
+  // The spin thread can still run the callback after the test body returns.
+  auto state = std::make_shared<Received>();
   auto subscription =
-      fish_->create_subscription(*listenerNode_, topic, type, rclcpp::QoS(10), [&](const ros_babel_fish::CompoundMessage& message) {
+      fish_->create_subscription(*listenerNode_, topic, type, rclcpp::QoS(10), [state](const ros_babel_fish::CompoundMessage& message) {
         double first = 0.0;
         double second = 0.0;
         if (!rqt_multiplot::tryGetNumericValue(message, "position/0", first) ||
             !rqt_multiplot::tryGetNumericValue(message, "position/1", second)) {
           return;
         }
-        const std::lock_guard<std::mutex> lock(mutex);
-        positions = {first, second};
-        frameId = message["header"]["frame_id"].value<std::string>();
-        received = true;
+        const std::lock_guard<std::mutex> lock(state->mutex);
+        state->positions = {first, second};
+        state->frameId = message["header"]["frame_id"].value<std::string>();
+        state->done = true;
       });
   ASSERT_NE(nullptr, subscription);
 
@@ -134,12 +138,12 @@ TEST_F(RuntimeTypeSupportProviderTest, decodesTypeFetchedFromPublisher) {
   message.position = {0.25, -2.5};
   ASSERT_TRUE(waitFor([&] {
     publisher->publish(message);
-    return received.load();
+    return state->done.load();
   }));
 
-  const std::lock_guard<std::mutex> lock(mutex);
-  EXPECT_EQ((std::vector<double>{0.25, -2.5}), positions);
-  EXPECT_EQ(message.header.frame_id, frameId);
+  const std::lock_guard<std::mutex> lock(state->mutex);
+  EXPECT_EQ((std::vector<double>{0.25, -2.5}), state->positions);
+  EXPECT_EQ(message.header.frame_id, state->frameId);
 }
 
 TEST_F(RuntimeTypeSupportProviderTest, serializedSubscriptionDecodesTypeFetchedFromPublisher) {
