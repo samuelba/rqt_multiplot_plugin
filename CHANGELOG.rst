@@ -2,6 +2,12 @@
 Changelog for package rqt_multiplot
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.2.0 (2026-12-18)
+------------------
+* add funding
+* build rolling without removed rclcpp topic statistics
+* Contributors: Samuel Bachmann
+
 0.1.0 (2026-10-15)
 ------------------
 * Migrate to ROS 2 (Jazzy, Lyrical, Rolling) with ament_cmake, rclcpp, and rosbag2
